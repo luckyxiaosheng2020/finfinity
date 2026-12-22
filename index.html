@@ -59,5 +59,67 @@ function feedback(){let match=stage&&new RegExp('\\b('+topics[i][5]+')','i').tes
 frame('<h2>'+(ok?'You got the math right.':'Let’s check the numbers.')+'</h2><div class=box><h2 style="margin-top:0">$'+sc[2]+'</h2>'+sc[3]+'</div>'+(stage?'<h3>'+choice+'</h3><p>'+(i===5&&choice==='Pay immediately'?'Pause before paying. Verify the sender through a separate channel. ':i===0&&/friend|peer|everyone/i.test(reason)?'You mentioned other people. Consider your own priorities too. ':'')+(match?'Your explanation mentions a key idea. What would change your choice?':'I couldn’t identify the trade-off from keywords. '+topics[i][4])+'</p><p>'+sc[5]+'</p><details '+(!match?'open':'')+'><summary>Refine your explanation</summary><form onsubmit="event.preventDefault();reason=this.elements.note.value;feedback()"><textarea name=note required maxlength=500></textarea><button>Review again ↻</button></form></details>':'')+'<p class=muted>Estimated mastery &nbsp; '+pct(before)+' → '+pct(get(i).p)+' · Math only</p>'+(stage===2?'<button class=go onclick="start(next())">Practice '+topics[next()][0]+' →</button> <button onclick="stats()">My progress</button>':'<button class=go onclick="stage++;ask()">Continue →</button>'))
 if(stage)document.querySelector('textarea').value=reason}
 function stats(){show('<section class=panel><h2>My progress</h2><p>Estimated mastery by topic and correct answers on independent practice.</p>'+topics.map(([name],j)=>{let m=get(j);return '<div class=row><button onclick="start('+j+')">'+name+' ↗</button><small>'+(m.n?pct(m.p):'Untried')+' · '+m.passes+'/'+m.tries+'</small></div><progress max=1 value="'+(m.n?m.p:0)+'"></progress>'}).join('')+'<details><summary>How practice adapts</summary><p>Bayesian knowledge tracing starts each topic at 40% mastery. Each calculation updates the estimate using a 10% slip rate, 20% guess rate and 10% learning rate. These are illustrative assumptions. Estimates are uncertain, especially with few answers.</p><p>The lowest estimate comes first. Below 50% you get a worked example. After a completed round, 70% unlocks harder numbers or extra fees. Choices and local keyword prompts never affect scores. Text is not saved or sent. Only topic statistics stay in this browser.</p></details><button class=go onclick="start(next())">Practice '+topics[next()][0]+' →</button> <button onclick="if(confirm(\'Clear all practice scores on this browser?\')){data={};save();home()}">Reset progress</button></section>',1)}
+const cases=[
+['The scholarship deadline','Compound interest · liquidity',
+'You have $2,000 for college. A two-year certificate earns 5% annually, compounded once a year. A flexible account earns 4% on the same schedule. No taxes or fees apply if you wait two years.',
+['How much extra does the certificate earn over two years?',2000*(1.05**2-1.04**2),'The balances are $2,205 and $2,163.20. Compare the ending balances, including interest on interest.'],
+'A scholarship might require a deposit in one year. Closing the certificate then costs $80 after interest is credited. The flexible account has no penalty.',
+['At one year, how much more cash would the flexible account provide?',2000*1.04-(2000*1.05-80),'The certificate pays $2,100 less $80, leaving $2,020. The flexible account provides $2,080.'],
+['Lock in the certificate','Keep the money flexible','Split the savings'],
+['What backup funds would cover the early deposit?','How much would you pay for immediate access?','What portion would you need available in year one?'],'Would the 5% headline rate still attract you if the penalty appeared first?'],
+['The disappearing shifts','Variable pay · emergency reserves',
+'Your summer job pays $16 per hour after deductions. You expect 18 hours a week for four weeks. Monthly essentials are $740 and you want to save $180. Friends invite you on a nonrefundable $210 trip.',
+['After essentials, savings and the trip, how much is left?',16*18*4-740-180-210,'Four weeks bring in $1,152. Your three commitments total $1,130.'],
+'After you book, two of the four weeks drop to 10 hours each. The other two stay at 18. You have $150 in emergency savings.',
+['Even after using the full reserve, what shortfall remains if you keep the savings target?',1130-16*(2*18+2*10)-150,'Reduced pay is $896. The $234 gap exceeds the reserve by $84.'],
+['Lower this month’s savings','Find additional paid shifts','Use the reserve and save less'],
+['How much could you save without touching the reserve?','How many extra hours are realistic before bills arrive?','What happens if another expense arrives next week?'],'Which expenses can still change once the trip is booked?'],
+['The zero-interest offer','Loan fees · monthly affordability',
+'A laptop costs $960 cash. Plan A advertises 0% interest with 12 payments of $80 and a $96 upfront fee. Plan B requires $120 upfront and 18 payments of $54. Neither has other charges.',
+['How much cheaper is A than B in total?',120+18*54-(96+12*80),'A costs $1,056. B costs $1,092. Even the 0% offer costs $96 above cash.'],
+'You have $150 today for the upfront cost. Starting next month you can spend $65 per month. Any cash left today can cover monthly payment gaps.',
+['For A, how much extra money would you need across all 12 months after using that leftover cash?',12*(80-65)-(150-96),'The monthly gap totals $180. You have $54 left after the fee. B fits the monthly limit but lasts six months longer.'],
+['Choose A with extra income','Choose B','Wait and save'],
+['Where would the extra funds come from?','What if your income falls during the extra six months?','What would waiting cost you in schoolwork or access?'],'Which matters more here, total cost or the timing of payments?'],
+['Following the crowd','Portfolio weights · downside risk',
+'A popular creator predicts a tech boom. You model $2,000 invested 70% in one tech stock and 30% in a broad fund. In a fictional downturn the stock falls 35% and the fund falls 5%.',
+['How many dollars does this mix lose?',2000*(.7*.35+.3*.05),'The stock loses $490 and the fund loses $30. The portfolio ends at $1,480.'],
+'A second mix starts with 20% in the stock and 80% in the fund. Apply the same downturn. You need $1,850 for tuition next month.',
+['How far short of tuition is the second mix?',1850-2000*(.2*.65+.8*.95),'The second mix loses $140 plus $80, leaving $1,780. Both mixes fall short. This is one scenario, not a forecast.'],
+['Use the first mix','Use the second mix','Hold tuition in cash'],
+['How would you cover a $370 gap?','What is your backup for the smaller gap?','What potential gains would you give up?'],'Would you choose differently if the creator had never mentioned the stock?'],
+['Is protection worth it?','Expected cost · worst-case loss',
+'A refurbished laptop has a 20% chance of one $600 repair this year and an 80% chance of no repair. Coverage costs $90 for the year plus a $100 deductible if it breaks. It pays the rest.',
+['How much does coverage save in expected annual cost?',.2*600-(90+.2*100),'Without coverage the average cost is $120. With coverage it is $90 plus $20, or $110. The average is not the bill you actually receive.'],
+'A second estimate puts the chance at only 10%. The terms stay the same. You have $250 available for all laptop costs this year.',
+['At the lower probability, how much more does coverage cost on average?',90+.1*100-.1*600,'Coverage averages $100 versus $60 without it. But a repair year costs $190 with coverage or $600 without it.'],
+['Buy coverage','Accept the repair risk','Seek another plan'],
+['How much uncertainty does the extra $40 remove?','Where would you find the $350 above your budget?','What premium and deductible would fit the budget?'],'Which assumption about repair probability would reverse your decision?'],
+['The overpayment trap','Pending deposits · irreversible transfers',
+'You sell a camera for $320. A buyer sends a $900 check and asks you to transfer the difference to a courier immediately. Your account had $250 before the bank displayed a provisional $900 credit.',
+['If you send the requested difference, what balance will appear before the check clears?',250+900-(900-320),'The displayed balance is $1,150 less a $580 transfer. A provisional credit can still be reversed.'],
+'The check is rejected. The bank removes the full $900 and charges a fictional $25 fee. The transfer cannot be recovered. You still have the camera.',
+['How much must you deposit to bring the account back to zero?',900+25-570,'The balance falls from $570 to negative $355. You lost $605 relative to the original balance, including the fee.'],
+['Contact the bank directly','Send another payment','Wait for the buyer'],
+['Use a trusted bank contact and preserve the messages.','Stop further payments and contact the bank through a verified channel.','Contact the bank promptly instead of relying on the buyer.'],'Why is an available balance insufficient evidence that a check is genuine?']
+]
+const originalHome=home,originalStats=stats
+home=function(){originalHome();app.querySelector('.heading').insertAdjacentHTML('beforebegin','<div class="row box" style="flex-wrap:wrap"><div><small class=tag>Advanced · 6 case studies</small><h3 style="margin:3px 0">What if the numbers change?</h3><p>Compare options, test a surprise and defend your decision.</p></div><button class=go onclick="lab()">Explore cases →</button></div>')}
+let record={}
+try{record=JSON.parse(localStorage.finCases||'{}')}catch{}
+function lab(){show('<button onclick="home()">← Practice</button><h2>Advanced case studies</h2><p>Two calculations and one decision per case. Use a calculator and round to cents. Scores here are separate from basic mastery.</p><div class=grid>'+cases.map((c,j)=>'<button class=card onclick="openCase('+j+')">'+icon(j)+'<h3>'+c[0]+'</h3><p>'+c[1]+'</p><small>'+(record[j]===undefined?'Start case →':'Last score · '+record[j]+'/2 · Retry →')+'</small></button>').join('')+'</div>')}
+let caseID,points,step
+function openCase(j){caseID=j;points=step=0;casePage()}
+function casePage(result){
+const c=cases[caseID],q=c[3+step*2]
+let body='<section class=panel><div class=row><button onclick="lab()">← All cases</button>'+icon(caseID)+'</div><small class=tag>Advanced · '+topics[caseID][0]+'</small><h2>'+c[0]+'</h2><p>'+c[2]+'</p>'
+if(step)body+='<div class=box><b>Change of circumstances</b><p>'+c[4]+'</p></div>'
+if(step<2)body+='<small>Calculation '+(step+1)+' of 2</small><h3>'+q[0]+'</h3>'+(result===undefined?'<form onsubmit="event.preventDefault();casePage(+this.elements.amount.value)"><label>Amount in dollars<input name=amount type=number min=0 step=.01 required></label><button class=go>Check calculation →</button></form>':review(result,q))
+else if(result===undefined)body+='<h3>What would you do?</h3><form onsubmit="event.preventDefault();casePage(this.elements.pick.selectedIndex-1)"><select name=pick required aria-label="Your decision"><option value="">Select an action</option>'+c[6].map(x=>'<option>'+x+'</option>').join('')+'</select><label>Explain your choice using a number and a trade-off.<textarea required minlength=10 maxlength=600 rows=3></textarea></label><button class=go>Reflect on my choice →</button></form>'
+else{record[caseID]=points;try{localStorage.finCases=JSON.stringify(record)}catch{local=false}
+body+='<h3>'+c[6][result]+'</h3><p>'+c[7][result]+'</p><div class=box><b>Reflect on your reasoning</b><p>'+c[8]+'</p></div><p>Calculation score · '+points+'/2. Your choice and writing are ungraded. Feedback follows your selected action.</p><button class=go onclick="lab()">All cases →</button> <button onclick="openCase(caseID)">Retry</button>'}
+show(body+'</section>')}
+function review(n,q){let right=Math.abs(n-q[1])<.005;points+=Number(right);return '<div class=box><b>'+(right?'Correct':'Your answer was $'+n.toFixed(2)+' · Answer')+' · $'+q[1].toFixed(2)+'</b><p>'+q[2]+'</p></div><button class=go onclick="step++;casePage()">'+(step?'Make a decision':'Reveal the change')+' →</button>'}
+stats=function(){originalStats();app.querySelector('details').insertAdjacentHTML('beforebegin','<button onclick="lab()">Advanced cases · '+Object.keys(record).length+'/6 completed →</button>');let reset=app.querySelector('.panel').lastElementChild;reset.onclick=()=>{if(confirm('Clear all practice and case scores?')){record={};data={};save();try{localStorage.removeItem('finCases')}catch{}home()}}}
 home()
 </script></html>
